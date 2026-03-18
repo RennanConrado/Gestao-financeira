@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planilha Financeira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0c0c0f;
+    --bg2: #13131a;
+    --bg3: #1a1a24;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0eff5;
+    --text2: #8b8a9a;
+    --text3: #55546a;
+    --green: #3ddc84;
+    --green-dim: rgba(61,220,132,0.1);
+    --green-border: rgba(61,220,132,0.25);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.1);
+    --blue: #5b8ff9;
+    --blue-dim: rgba(91,143,249,0.1);
+    --red: #ff6b6b;
+    --red-dim: rgba(255,107,107,0.1);
+    --purple: #b388ff;
+    --purple-dim: rgba(179,136,255,0.1);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; line-height: 1.5; }
+
+  /* ── LAYOUT ── */
+  .view { display: none; min-height: 100vh; }
+  .view.active { display: flex; flex-direction: column; }
+
+  /* ── SETUP ── */
+  #setup-view { align-items: center; justify-content: center; padding: 24px; }
+  .setup-card {
+    width: 100%; max-width: 460px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 36px;
+    animation: fadeUp .4s ease;
+  }
+  .setup-logo {
+    width: 40px; height: 40px; background: var(--green-dim);
+    border: 1px solid var(--green-border); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 20px;
+  }
+  .setup-card h1 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  .setup-card p { font-size: 14px; color: var(--text2); line-height: 1.6; margin-bottom: 28px; }
+
+  .field-group { margin-bottom: 18px; }
+  .field-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 7px; }
+  .field-input {
+    width: 100%; padding: 11px 14px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'DM Mono', monospace; font-size: 13px;
+    transition: border-color .15s;
+  }
+  .field-input:focus { outline: none; border-color: var(--green); }
+  .field-input::placeholder { color: var(--text3); }
+
+  .btn-connect {
+    width: 100%; padding: 13px;
+    background: var(--green); color: #0c1a12;
+    border: none; border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: opacity .15s, transform .1s;
+  }
+  .btn-connect:hover { opacity: .88; }
+  .btn-connect:active { transform: scale(.98); }
+
+  .help-toggle {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 20px; font-size: 13px; color: var(--text3);
+    cursor: pointer; background: none; border: none;
+    font-family: inherit;
+  }
+  .help-toggle:hover { color: var(--text2); }
+
+  .help-box {
+    display: none; margin-top: 14px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 16px;
+    font-size: 13px; color: var(--text2); line-height: 1.8;
+  }
+  .help-box.open { display: block; }
+  .help-box a { color: var(--green); text-decoration: none; }
+  .help-box ol { padding-left: 18px; }
+  .help-box li { margin-bottom: 4px; }
+
+  /* ── APP ── */
+  #app-view { background: var(--bg); }
+
+  .app-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .header-brand { display: flex; align-items: center; gap: 10px; }
+  .header-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+  .header-title { font-size: 14px; font-weight: 500; }
+  .header-sub { font-size: 12px; color: var(--text3); margin-top: 1px; font-family: 'DM Mono', monospace; }
+
+  .btn-sm {
+    padding: 6px 14px; background: transparent;
+    border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text2); font-size: 12px; font-family: inherit;
+    cursor: pointer; transition: border-color .15s, color .15s;
+  }
+  .btn-sm:hover { border-color: var(--border2); color: var(--text); }
+
+  /* ── INPUT SECTION ── */
+  .input-section { padding: 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip {
+    padding: 5px 12px; background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 999px; font-size: 12px; color: var(--text2);
+    cursor: pointer; transition: border-color .12s, color .12s;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+  }
+  .chip:hover { border-color: var(--border2); color: var(--text); }
+
+  .input-row { display: flex; gap: 8px; align-items: flex-end; }
+  .cmd-input {
+    flex: 1; padding: 12px 14px;
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 15px;
+    resize: none; min-height: 50px; max-height: 120px;
+    transition: border-color .15s;
+    line-height: 1.5;
+  }
+  .cmd-input:focus { outline: none; border-color: rgba(61,220,132,.4); }
+  .cmd-input::placeholder { color: var(--text3); }
+
+  .btn-mic {
+    width: 50px; height: 50px; flex-shrink: 0;
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius); color: var(--text2);
+    cursor: pointer; font-size: 18px; transition: all .15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn-mic:hover { border-color: var(--border2); color: var(--text); }
+  .btn-mic.recording { border-color: var(--red); color: var(--red); animation: micPulse .8s infinite; }
+
+  .btn-send {
+    padding: 0 22px; height: 50px; flex-shrink: 0;
+    background: var(--green); color: #0c1a12;
+    border: none; border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: opacity .15s;
+  }
+  .btn-send:hover { opacity: .85; }
+  .btn-send:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── CONTENT AREA ── */
+  .content-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* STATUS BAR */
+  .status-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-radius: var(--radius);
+    font-size: 13px; animation: fadeIn .2s ease;
+  }
+  .status-loading { background: var(--blue-dim); border: 1px solid rgba(91,143,249,.2); color: var(--blue); }
+  .status-success { background: var(--green-dim); border: 1px solid var(--green-border); color: var(--green); }
+  .status-error { background: var(--red-dim); border: 1px solid rgba(255,107,107,.2); color: var(--red); }
+  .status-spinner { width: 14px; height: 14px; border: 2px solid rgba(91,143,249,.3); border-top-color: var(--blue); border-radius: 50%; animation: spin .6s linear infinite; flex-shrink: 0; }
+
+  /* PREVIEW CARD */
+  .preview-card {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 20px;
+    animation: fadeUp .25s ease;
+  }
+  .preview-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .preview-title { font-size: 13px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+
+  .type-badge {
+    padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  }
+  .type-gasto { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(91,143,249,.2); }
+  .type-fixo { background: var(--green-dim); color: var(--green); border: 1px solid var(--green-border); }
+  .type-parcelado { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(179,136,255,.2); }
+
+  .destination-info {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; background: var(--bg3); border-radius: var(--radius-sm);
+    margin-bottom: 16px; font-size: 13px; color: var(--text2);
+  }
+  .destination-icon { font-size: 16px; }
+
+  .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .field-item label { display: block; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; font-weight: 500; }
+  .edit-input {
+    width: 100%; padding: 8px 10px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    transition: border-color .12s;
+  }
+  .edit-input:focus { outline: none; border-color: rgba(61,220,132,.4); }
+
+  .preview-actions { display: flex; gap: 8px; }
+  .btn-confirm {
+    flex: 1; padding: 11px; background: var(--green); color: #0c1a12;
+    border: none; border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: opacity .15s;
+  }
+  .btn-confirm:hover { opacity: .85; }
+  .btn-cancel {
+    padding: 11px 18px; background: transparent;
+    border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text2); font-family: inherit; font-size: 14px; cursor: pointer;
+    transition: color .12s;
+  }
+  .btn-cancel:hover { color: var(--text); }
+
+  /* HISTORY */
+  .history-header {
+    font-size: 11px; font-weight: 500; color: var(--text3);
+    text-transform: uppercase; letter-spacing: .06em; padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-list { display: flex; flex-direction: column; }
+  .history-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 0; border-bottom: 1px solid var(--border);
+    animation: fadeIn .2s ease;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .h-left { display: flex; align-items: center; gap: 12px; }
+  .h-icon {
+    width: 34px; height: 34px; border-radius: 8px; display: flex;
+    align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;
+  }
+  .h-icon-gasto { background: var(--blue-dim); }
+  .h-icon-fixo { background: var(--green-dim); }
+  .h-icon-parcelado { background: var(--purple-dim); }
+  .h-name { font-size: 14px; font-weight: 500; }
+  .h-meta { font-size: 12px; color: var(--text3); margin-top: 2px; font-family: 'DM Mono', monospace; }
+  .h-right { text-align: right; }
+  .h-value { font-size: 15px; font-weight: 600; font-family: 'DM Mono', monospace; }
+  .h-type { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .empty-history { text-align: center; padding: 32px 0; color: var(--text3); font-size: 14px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:.4; } }
+  @keyframes micPulse { 0%,100%{ box-shadow: 0 0 0 0 rgba(255,107,107,.4); } 50%{ box-shadow: 0 0 0 6px rgba(255,107,107,0); } }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ SETUP VIEW ══════════════════ -->
+<div id="setup-view" class="view active">
+  <div class="setup-card">
+    <div class="setup-logo">📊</div>
+    <h1>Planilha Financeira</h1>
+    <p>Configure a conexão com seu Google Sheets para lançar gastos por texto ou voz.</p>
+
+    <div class="field-group">
+      <label>Google Client ID</label>
+      <input id="client-id" class="field-input" type="text" placeholder="xxxxxx.apps.googleusercontent.com" autocomplete="off">
+    </div>
+
+    <div class="field-group">
+      <label>ID da planilha</label>
+      <input id="sheet-id" class="field-input" type="text" value="1J5eB2be3FNZ8P6SYAXGWdjnCNEafMWJbxEa9bpzcoJ0">
+    </div>
+
+    <button class="btn-connect" onclick="connectGoogle()">Conectar com Google →</button>
+
+    <button class="help-toggle" onclick="toggleHelp()">
+      <span>▸</span> <span>Como obter o Client ID?</span>
+    </button>
+    <div id="help-box" class="help-box">
+      <ol>
+        <li>Acesse <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a></li>
+        <li>Crie um projeto ou selecione um existente</li>
+        <li>Ative a <strong>Google Sheets API</strong> em "APIs e Serviços"</li>
+        <li>Em "Credenciais" → "Criar credenciais" → OAuth 2.0 Client ID</li>
+        <li>Tipo: <strong>Aplicativo da Web</strong></li>
+        <li>Em "Origens JS autorizadas", adicione a URL deste app</li>
+        <li>Copie o Client ID gerado e cole acima</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ APP VIEW ══════════════════ -->
+<div id="app-view" class="view">
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="header-dot"></div>
+      <div>
+        <div class="header-title">Planilha Financeira</div>
+        <div class="header-sub" id="sheet-label">Google Sheets</div>
+      </div>
+    </div>
+    <button class="btn-sm" onclick="showSetup()">Reconectar</button>
+  </header>
+
+  <div class="input-section">
+    <div class="chips" id="examples">
+      <span class="chip" onclick="useChip(this)">gastei 50 reais hoje débito alimentação</span>
+      <span class="chip" onclick="useChip(this)">gasto fixo academia 127 reais débito saúde dia 05</span>
+      <span class="chip" onclick="useChip(this)">comprei notebook 3000 crédito parcelado 6x ontem</span>
+      <span class="chip" onclick="useChip(this)">paguei luz 300 débito contas 13/03</span>
+    </div>
+
+    <div class="input-row">
+      <textarea id="cmd" class="cmd-input" rows="1"
+        placeholder="Ex: gastei 150 no mercado hoje no débito..."
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"></textarea>
+      <button id="mic-btn" class="btn-mic" onclick="toggleMic()" title="Falar">🎤</button>
+      <button id="send-btn" class="btn-send" onclick="submit()">Enviar</button>
+    </div>
+  </div>
+
+  <div class="content-area" id="content">
+    <div class="history-header">Histórico da sessão</div>
+    <div id="history-list">
+      <div class="empty-history">Nenhum lançamento ainda</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+// ══════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════
+const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const TYPE_LABELS = { gasto:'Gasto do mês', fixo:'Fixo', parcelado:'Parcelado' };
+const TYPE_ICONS  = { gasto:'💳', fixo:'📌', parcelado:'🔄' };
+
+// Spreadsheet structure
+const STRUCTURE = {
+  fixo:      { startRow: 10, cols: { nome:'C', pago:'D', data:'E', tipo:'F', cat:'G', valor:'H' } },
+  cartao:    { startRow: 27, cols: { nome:'C', parcelas:'D', data:'E', tipo:'F', cat:'G', valor:'H' } },
+  gasto:     { startRow: 10, cols: { nome:'K', data:'L', tipo:'M', cat:'N', valor:'O' } }
+};
+
+let accessToken  = null;
+let tokenClient  = null;
+let spreadsheetId = '1J5eB2be3FNZ8P6SYAXGWdjnCNEafMWJbxEa9bpzcoJ0';
+let pendingParsed = null;
+let history       = [];
+let recognition   = null;
+
+// ══════════════════════════════════════════════
+// VIEWS
+// ══════════════════════════════════════════════
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showSetup() { showView('setup-view'); }
+function toggleHelp() {
+  const b = document.getElementById('help-box');
+  b.classList.toggle('open');
+}
+
+// ══════════════════════════════════════════════
+// GOOGLE AUTH
+// ══════════════════════════════════════════════
+function connectGoogle() {
+  const clientId = document.getElementById('client-id').value.trim();
+  spreadsheetId  = document.getElementById('sheet-id').value.trim() || spreadsheetId;
+
+  if (!clientId) { alert('Insira o Google Client ID.'); return; }
+
+  if (!window.google) {
+    setTimeout(connectGoogle, 800);
+    return;
+  }
+
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: 'https://www.googleapis.com/auth/spreadsheets',
+    callback: (r) => {
+      if (r.access_token) {
+        accessToken = r.access_token;
+        localStorage.setItem('fin_client_id', clientId);
+        document.getElementById('sheet-label').textContent = spreadsheetId.slice(0, 20) + '…';
+        showView('app-view');
+      } else {
+        alert('Falha na autenticação. Tente novamente.');
+      }
+    }
+  });
+  tokenClient.requestAccessToken();
+}
+
+// ══════════════════════════════════════════════
+// VOICE
+// ══════════════════════════════════════════════
+function toggleMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Use o Chrome para reconhecimento de voz.'); return; }
+
+  const btn = document.getElementById('mic-btn');
+
+  if (recognition) {
+    recognition.stop(); recognition = null;
+    btn.classList.remove('recording'); btn.textContent = '🎤';
+    return;
+  }
+
+  recognition = new SR();
+  recognition.lang = 'pt-BR';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  btn.classList.add('recording'); btn.textContent = '⏹';
+
+  recognition.onresult = (e) => {
+    const t = e.results[0][0].transcript;
+    const el = document.getElementById('cmd');
+    el.value = t; autoResize(el);
+  };
+  recognition.onend = () => {
+    recognition = null;
+    btn.classList.remove('recording'); btn.textContent = '🎤';
+  };
+  recognition.start();
+}
+
+// ══════════════════════════════════════════════
+// INPUT HELPERS
+// ══════════════════════════════════════════════
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
+}
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+function useChip(el) {
+  const inp = document.getElementById('cmd');
+  inp.value = el.textContent; autoResize(inp);
+}
+
+// ══════════════════════════════════════════════
+// STATUS
+// ══════════════════════════════════════════════
+function setStatus(msg, type) {
+  clearPreview();
+  const content = document.getElementById('content');
+  let el = document.getElementById('status-bar');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'status-bar';
+    content.insertBefore(el, content.firstChild);
+  }
+  el.className = `status-bar status-${type}`;
+  el.innerHTML = type === 'loading'
+    ? `<div class="status-spinner"></div><span>${msg}</span>`
+    : `<span>${msg}</span>`;
+}
+function clearStatus() {
+  const el = document.getElementById('status-bar');
+  if (el) el.remove();
+}
+
+// ══════════════════════════════════════════════
+// CLAUDE API — PARSE
+// ══════════════════════════════════════════════
+async function parseCommand(cmd) {
+  const today = new Date().toLocaleDateString('pt-BR');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 600,
+      messages: [{
+        role: 'user',
+        content: `Você é um parser financeiro preciso. Extraia os dados do comando abaixo e retorne SOMENTE um JSON válido, sem markdown, sem explicação extra.
+
+Comando: "${cmd}"
+Data de hoje: ${today}
+
+CLASSIFICAÇÃO:
+- "fixo" → contém: fixo, todo mês, mensal, mensalidade, recorrente
+- "parcelado" → contém: parcelado, parcelas, vezes, Nx (ex: 3x, 6x, 12x)
+- "gasto" → qualquer outro gasto avulso
+
+TIPOS DE PAGAMENTO possíveis: Débito, Crédito, Nubank, Pix, Dinheiro, Transferência
+CATEGORIAS possíveis: Saúde, Apartamento, Contas, Alimentação, Transporte, Lazer, Vestuário, Educação, Outros
+
+Retorne EXATAMENTE este JSON (sem nenhum texto adicional):
+{
+  "type": "gasto",
+  "nome": "nome curto e descritivo",
+  "valor": 50.00,
+  "data": "${today}",
+  "tipo_pagamento": "Débito",
+  "categoria": "Alimentação",
+  "parcelas": null
+}
+
+Regras:
+- valor = valor TOTAL da compra (número, sem símbolo de moeda)
+- data = DD/MM/YYYY (use hoje se não mencionado: ${today})
+- parcelas = número inteiro apenas para type "parcelado", senão null
+- nome = máximo 30 caracteres, sem artigos desnecessários`
+      }]
+    })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  const raw = data.content[0].text.replace(/```json|```/g, '').trim();
+  return JSON.parse(raw);
+}
+
+// ══════════════════════════════════════════════
+// DATE HELPERS
+// ══════════════════════════════════════════════
+function parseDate(dateStr) {
+  // handles DD/MM/YYYY or DD/MM
+  const parts = dateStr.split('/');
+  const day   = parseInt(parts[0]);
+  const month = parseInt(parts[1]) - 1; // 0-indexed
+  const year  = parts[2] ? parseInt(parts[2]) : new Date().getFullYear();
+  return { day, month, year };
+}
+function dateToBr(dateStr) {
+  return dateStr.substring(0, 5); // "DD/MM"
+}
+
+// ══════════════════════════════════════════════
+// DESTINATION TEXT
+// ══════════════════════════════════════════════
+function getDestination(parsed) {
+  const { day, month } = parseDate(parsed.data);
+
+  if (parsed.type === 'gasto') {
+    return `Gastos do Mês → ${MONTHS[month]}`;
+  }
+  if (parsed.type === 'fixo') {
+    return `Fixos → ${MONTHS[month]} até Dezembro (${12 - month} meses)`;
+  }
+  if (parsed.type === 'parcelado') {
+    const start = day <= 14 ? month : Math.min(month + 1, 11);
+    const end   = Math.min(start + parsed.parcelas - 1, 11);
+    const inst  = (parsed.valor / parsed.parcelas).toFixed(2).replace('.',',');
+    return `Cartão de Crédito → ${MONTHS[start]} a ${MONTHS[end]} · R$ ${inst}/mês`;
+  }
+  return '';
+}
+
+// ══════════════════════════════════════════════
+// RENDER PREVIEW
+// ══════════════════════════════════════════════
+function renderPreview(parsed) {
+  clearPreview();
+  pendingParsed = parsed;
+  const dest    = getDestination(parsed);
+  const typeClass = `type-${parsed.type}`;
+  const typeLabel = TYPE_LABELS[parsed.type];
+
+  const extraField = parsed.type === 'parcelado'
+    ? `<div class="field-item">
+         <label>Parcelas</label>
+         <input class="edit-input" id="e-parcelas" type="number" min="1" value="${parsed.parcelas}">
+       </div>`
+    : '';
+
+  const card = document.createElement('div');
+  card.className = 'preview-card';
+  card.id = 'preview-card';
+  card.innerHTML = `
+    <div class="preview-header">
+      <span class="preview-title">Confirmar lançamento</span>
+      <span class="type-badge ${typeClass}">${typeLabel}</span>
+    </div>
+    <div class="destination-info">
+      <span class="destination-icon">📍</span>
+      <span>${dest}</span>
+    </div>
+    <div class="fields-grid">
+      <div class="field-item">
+        <label>Nome</label>
+        <input class="edit-input" id="e-nome" value="${parsed.nome}">
+      </div>
+      <div class="field-item">
+        <label>Valor total (R$)</label>
+        <input class="edit-input" id="e-valor" type="number" step="0.01" value="${parsed.valor}">
+      </div>
+      <div class="field-item">
+        <label>Data (DD/MM/YYYY)</label>
+        <input class="edit-input" id="e-data" value="${parsed.data}">
+      </div>
+      <div class="field-item">
+        <label>Tipo de pagamento</label>
+        <input class="edit-input" id="e-tipo" value="${parsed.tipo_pagamento}">
+      </div>
+      <div class="field-item">
+        <label>Categoria</label>
+        <input class="edit-input" id="e-cat" value="${parsed.categoria || ''}">
+      </div>
+      ${extraField}
+    </div>
+    <div class="preview-actions">
+      <button class="btn-confirm" onclick="confirmWrite()">Lançar na planilha ↗</button>
+      <button class="btn-cancel" onclick="cancelPreview()">Cancelar</button>
+    </div>
+  `;
+
+  const content = document.getElementById('content');
+  const history = document.getElementById('history-list');
+  content.insertBefore(card, history);
+}
+
+function clearPreview() {
+  const el = document.getElementById('preview-card');
+  if (el) el.remove();
+}
+function cancelPreview() {
+  clearPreview();
+  pendingParsed = null;
+}
+
+// ══════════════════════════════════════════════
+// GOOGLE SHEETS API
+// ══════════════════════════════════════════════
+async function sheetsGet(range) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}`;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const d = await r.json();
+  if (d.error) throw new Error(`Sheets: ${d.error.message}`);
+  return d;
+}
+
+async function sheetsPut(range, values) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`;
+  const r = await fetch(url, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ values })
+  });
+  const d = await r.json();
+  if (d.error) throw new Error(`Sheets: ${d.error.message}`);
+  return d;
+}
+
+async function nextRow(sheetName, startRow, col) {
+  try {
+    const data = await sheetsGet(`${sheetName}!${col}${startRow}:${col}${startRow + 150}`);
+    const vals = data.values || [];
+    for (let i = 0; i < vals.length; i++) {
+      if (!vals[i] || !vals[i][0] || vals[i][0].toString().trim() === '') return startRow + i;
+    }
+    return startRow + vals.length;
+  } catch { return startRow; }
+}
+
+// ══════════════════════════════════════════════
+// WRITE TO SHEETS
+// ══════════════════════════════════════════════
+async function writeToSheets(p) {
+  const { day, month } = parseDate(p.data);
+  const dateShort = dateToBr(p.data);
+  const msgs = [];
+
+  // ── GASTO DO MÊS ──
+  if (p.type === 'gasto') {
+    const sheet = MONTHS[month];
+    const row   = await nextRow(sheet, STRUCTURE.gasto.startRow, 'K');
+    await sheetsPut(`${sheet}!K${row}:O${row}`, [[
+      p.nome, dateShort, p.tipo_pagamento, p.categoria, p.valor
+    ]]);
+    msgs.push(`${sheet} linha ${row}`);
+  }
+
+  // ── FIXO (replica todos os meses a partir do mês informado) ──
+  if (p.type === 'fixo') {
+    for (let m = month; m < 12; m++) {
+      const sheet  = MONTHS[m];
+      const row    = await nextRow(sheet, STRUCTURE.fixo.startRow, 'C');
+      const dayPad = dateShort.substring(0, 2);
+      const monStr = String(m + 1).padStart(2, '0');
+      await sheetsPut(`${sheet}!C${row}:H${row}`, [[
+        p.nome, 'FALSE', `${dayPad}/${monStr}`, p.tipo_pagamento, p.categoria, p.valor
+      ]]);
+      msgs.push(sheet);
+    }
+  }
+
+  // ── PARCELADO (cartão de crédito) ──
+  if (p.type === 'parcelado') {
+    const startMonth = day <= 14 ? month : Math.min(month + 1, 11);
+    const installment = Math.round((p.valor / p.parcelas) * 100) / 100;
+
+    for (let i = 0; i < p.parcelas; i++) {
+      const targetMonth = startMonth + i;
+      if (targetMonth > 11) break;
+      const sheet = MONTHS[targetMonth];
+      const row   = await nextRow(sheet, STRUCTURE.cartao.startRow, 'C');
+      await sheetsPut(`${sheet}!C${row}:H${row}`, [[
+        p.nome, `${i+1}/${p.parcelas}`, dateShort, p.tipo_pagamento, p.categoria, installment
+      ]]);
+      msgs.push(`${sheet} (${i+1}/${p.parcelas})`);
+    }
+  }
+
+  return msgs;
+}
+
+// ══════════════════════════════════════════════
+// CONFIRM & WRITE
+// ══════════════════════════════════════════════
+async function confirmWrite() {
+  if (!pendingParsed) return;
+
+  // Read edited values
+  pendingParsed.nome          = document.getElementById('e-nome').value.trim();
+  pendingParsed.valor         = parseFloat(document.getElementById('e-valor').value);
+  pendingParsed.data          = document.getElementById('e-data').value.trim();
+  pendingParsed.tipo_pagamento= document.getElementById('e-tipo').value.trim();
+  pendingParsed.categoria     = document.getElementById('e-cat').value.trim();
+  if (pendingParsed.type === 'parcelado') {
+    pendingParsed.parcelas = parseInt(document.getElementById('e-parcelas').value);
+  }
+
+  const saved = { ...pendingParsed };
+  clearPreview();
+  setStatus('Lançando na planilha…', 'loading');
+  pendingParsed = null;
+
+  try {
+    const sheets = await writeToSheets(saved);
+    const label  = sheets.join(' · ');
+    clearStatus();
+    setStatus(`✓ Lançado em: ${label}`, 'success');
+    addHistory(saved, label);
+    document.getElementById('cmd').value = '';
+    document.getElementById('cmd').style.height = 'auto';
+    setTimeout(clearStatus, 5000);
+  } catch (err) {
+    clearStatus();
+    setStatus(`Erro: ${err.message}`, 'error');
+  }
+}
+
+// ══════════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════════
+function addHistory(parsed, label) {
+  history.unshift({ parsed, label, time: new Date() });
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (!history.length) {
+    list.innerHTML = '<div class="empty-history">Nenhum lançamento ainda</div>';
+    return;
+  }
+  list.innerHTML = history.slice(0, 8).map(item => {
+    const val = item.parsed.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+    return `
+    <div class="history-item">
+      <div class="h-left">
+        <div class="h-icon h-icon-${item.parsed.type}">${TYPE_ICONS[item.parsed.type]}</div>
+        <div>
+          <div class="h-name">${item.parsed.nome}</div>
+          <div class="h-meta">${item.label}</div>
+        </div>
+      </div>
+      <div class="h-right">
+        <div class="h-value">R$ ${val}</div>
+        <div class="h-type">${TYPE_LABELS[item.parsed.type]}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// MAIN SUBMIT
+// ══════════════════════════════════════════════
+async function submit() {
+  const cmd = document.getElementById('cmd').value.trim();
+  if (!cmd) return;
+
+  if (!accessToken) {
+    if (tokenClient) { tokenClient.requestAccessToken(); return; }
+    showSetup(); return;
+  }
+
+  const sendBtn = document.getElementById('send-btn');
+  sendBtn.disabled = true; sendBtn.textContent = '…';
+  clearPreview();
+  setStatus('Interpretando comando…', 'loading');
+
+  try {
+    const parsed = await parseCommand(cmd);
+    clearStatus();
+    renderPreview(parsed);
+  } catch (e) {
+    setStatus(`Erro ao interpretar: ${e.message}`, 'error');
+  }
+
+  sendBtn.disabled = false; sendBtn.textContent = 'Enviar';
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('fin_client_id');
+  if (saved) document.getElementById('client-id').value = saved;
+  renderHistory();
+});
+</script>
+</body>
+</html>
