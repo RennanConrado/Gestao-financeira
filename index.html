@@ -276,6 +276,12 @@
     <p>Configure a conexão com seu Google Sheets para lançar gastos por texto ou voz.</p>
 
     <div class="field-group">
+      <label>Anthropic API Key</label>
+      <input id="anthropic-key" class="field-input" type="password" placeholder="sk-ant-..." autocomplete="off">
+      <div style="font-size:12px;color:var(--text3);margin-top:6px;">Obtenha em <a href="https://console.anthropic.com" target="_blank" style="color:var(--green);text-decoration:none;">console.anthropic.com</a> → API Keys</div>
+    </div>
+
+    <div class="field-group">
       <label>Google Client ID</label>
       <input id="client-id" class="field-input" type="text" placeholder="xxxxxx.apps.googleusercontent.com" autocomplete="off">
     </div>
@@ -359,8 +365,9 @@ const STRUCTURE = {
   gasto:     { startRow: 10, cols: { nome:'K', data:'L', tipo:'M', cat:'N', valor:'O' } }
 };
 
-let accessToken  = null;
-let tokenClient  = null;
+let accessToken   = null;
+let tokenClient   = null;
+let anthropicKey  = '';
 let spreadsheetId = '1J5eB2be3FNZ8P6SYAXGWdjnCNEafMWJbxEa9bpzcoJ0';
 let pendingParsed = null;
 let history       = [];
@@ -384,9 +391,14 @@ function toggleHelp() {
 // ══════════════════════════════════════════════
 function connectGoogle() {
   const clientId = document.getElementById('client-id').value.trim();
+  const apiKey   = document.getElementById('anthropic-key').value.trim();
   spreadsheetId  = document.getElementById('sheet-id').value.trim() || spreadsheetId;
 
+  if (!apiKey) { alert('Insira a Anthropic API Key.'); return; }
   if (!clientId) { alert('Insira o Google Client ID.'); return; }
+
+  anthropicKey = apiKey;
+  localStorage.setItem('fin_anthropic_key', apiKey);
 
   if (!window.google) {
     setTimeout(connectGoogle, 800);
@@ -488,7 +500,12 @@ async function parseCommand(cmd) {
   const today = new Date().toLocaleDateString('pt-BR');
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': anthropicKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
     body: JSON.stringify({
       model: 'claude-sonnet-4-20250514',
       max_tokens: 600,
@@ -827,8 +844,10 @@ async function submit() {
 // INIT
 // ══════════════════════════════════════════════
 window.addEventListener('load', () => {
-  const saved = localStorage.getItem('fin_client_id');
-  if (saved) document.getElementById('client-id').value = saved;
+  const savedClient = localStorage.getItem('fin_client_id');
+  const savedKey    = localStorage.getItem('fin_anthropic_key');
+  if (savedClient) document.getElementById('client-id').value = savedClient;
+  if (savedKey)    { document.getElementById('anthropic-key').value = savedKey; anthropicKey = savedKey; }
   renderHistory();
 });
 </script>
